@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en" class="dark">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width, initial-scale=1" />
+	<title>Usage Plugin Preview · LearnHarness</title>
+	<link rel="preconnect" href="https://fonts.googleapis.com" />
+	<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+	<link
+		href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Source+Sans+3:wght@400;500;600&display=swap"
+		rel="stylesheet"
+	/>
+	<link rel="stylesheet" href="../src/frontend/styles.css" />
+	<style>
+		:root {
+			--font-ui: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+			--font-prose: "Source Sans 3", system-ui, -apple-system, sans-serif;
+		}
+		* { box-sizing: border-box; }
+		*:focus, *:focus-visible { outline: none; }
+		html, body {
+			margin: 0;
+			padding: 0;
+			background: var(--background, #141414);
+			color: var(--foreground, #e6e6e6);
+			font-family: var(--font-ui);
+			font-size: 12.5px;
+			min-height: 100vh;
+		}
+		#preview-bar {
+			position: sticky;
+			top: 0;
+			z-index: 40;
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 10px 16px;
+			padding: 8px 16px;
+			background: var(--card, #1c1c1c);
+			border-bottom: 1px solid var(--border, #434343);
+			font-size: 11px;
+		}
+		#preview-bar label {
+			display: inline-flex;
+			align-items: center;
+			gap: 6px;
+			color: var(--muted-foreground, #8d8d8d);
+		}
+		#preview-bar select {
+			background: var(--background, #141414);
+			color: var(--foreground, #e6e6e6);
+			border: 1px solid var(--border, #434343);
+			border-radius: 6px;
+			padding: 4px 8px;
+			font-family: var(--font-ui);
+			font-size: 11px;
+		}
+		.preview-stage {
+			display: flex;
+			justify-content: center;
+			padding: 16px;
+		}
+		#preview-frame {
+			width: 1100px;
+			max-width: 1100px;
+			background: var(--background, #141414);
+			border: 1px solid var(--border, #434343);
+			border-radius: 8px;
+			overflow: hidden;
+		}
+		#preview-frame.bare {
+			border: 0;
+			border-radius: 0;
+		}
+		.preview-stage:has(#preview-frame.bare) {
+			padding: 0;
+		}
+		.lh-topbar {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			height: 44px;
+			padding: 0 16px;
+			border-bottom: 1px solid var(--border, #434343);
+			background: var(--background, #141414);
+			font-size: 14px;
+			font-weight: 500;
+		}
+		.lh-topbar-muted {
+			font-size: 11px;
+			color: var(--muted-foreground, #8d8d8d);
+		}
+		/* Simulated LearnHarness host UI widgets */
+		.lh-btn {
+			appearance: none;
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
+			border-radius: 8px;
+			font-family: var(--font-ui);
+			font-size: 12.5px;
+			font-weight: 500;
+			cursor: pointer;
+			border: 1px solid transparent;
+			background: transparent;
+			color: var(--foreground, #e6e6e6);
+			transition: background-color 120ms ease;
+		}
+		.lh-btn:focus-visible {
+			box-shadow: 0 0 0 2px var(--lh-accent, #8d8d8d);
+		}
+		.lh-btn:disabled {
+			opacity: 0.45;
+			cursor: not-allowed;
+		}
+		.lh-btn-sm {
+			font-size: 11px;
+			padding: 5px 9px;
+			height: 28px;
+		}
+		.lh-btn-icon-sm {
+			width: 28px;
+			height: 28px;
+			padding: 0;
+		}
+		.lh-btn-ghost:hover:not(:disabled) {
+			background: var(--accent, #2a2a2a);
+		}
+		.lh-btn-outline {
+			border-color: var(--border, #434343);
+			background: var(--card, #1c1c1c);
+		}
+		.lh-btn-outline:hover:not(:disabled) {
+			background: var(--accent, #2a2a2a);
+		}
+		.lh-btn-icon {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+		}
+		.lh-badge {
+			display: inline-flex;
+			align-items: center;
+			font-family: var(--font-ui);
+			font-size: 11px;
+			font-weight: 500;
+			line-height: 1;
+			padding: 3px 7px;
+			border-radius: 4px;
+			background: var(--card, #1c1c1c);
+			border: 1px solid var(--border, #434343);
+			color: var(--muted-foreground, #8d8d8d);
+			white-space: nowrap;
+		}
+		.lh-menu {
+			position: fixed;
+			z-index: 60;
+			min-width: 170px;
+			background: var(--popover, #1c1c1c);
+			border: 1px solid var(--border, #434343);
+			border-radius: 8px;
+			padding: 4px;
+			display: flex;
+			flex-direction: column;
+			gap: 2px;
+			box-shadow: 0 8px 24px color-mix(in oklab, black 35%, transparent);
+		}
+		.lh-menu-item {
+			appearance: none;
+			border: 0;
+			background: transparent;
+			color: var(--popover-foreground, var(--foreground, #e6e6e6));
+			font-family: var(--font-ui);
+			font-size: 12px;
+			text-align: left;
+			padding: 6px 8px;
+			border-radius: 6px;
+			cursor: pointer;
+			white-space: pre;
+		}
+		.lh-menu-item:hover:not(:disabled) {
+			background: var(--accent, #2a2a2a);
+		}
+		.lh-dialog-backdrop {
+			position: fixed;
+			inset: 0;
+			z-index: 70;
+			background: color-mix(in oklab, black 55%, transparent);
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			padding: 16px;
+		}
+		.lh-dialog {
+			position: relative;
+			width: 100%;
+			max-width: 520px;
+			background: var(--popover, #1c1c1c);
+			border: 1px solid var(--border, #434343);
+			border-radius: 12px;
+			padding: 20px;
+		}
+		.lh-dialog-close {
+			position: absolute;
+			top: 12px;
+			right: 12px;
+			appearance: none;
+			border: 0;
+			background: transparent;
+			color: var(--muted-foreground, #8d8d8d);
+			cursor: pointer;
+			font-size: 14px;
+			padding: 4px 6px;
+			border-radius: 4px;
+		}
+		.lh-dialog-close:hover {
+			background: var(--accent, #2a2a2a);
+			color: var(--foreground, #e6e6e6);
+		}
+		.lh-settings-rows {
+			display: flex;
+			flex-direction: column;
+			gap: 14px;
+		}
+		.lh-settings-row {
+			display: flex;
+			align-items: center;
+			justify-content: space-between;
+			gap: 16px;
+			padding-bottom: 12px;
+			border-bottom: 1px solid color-mix(in oklab, var(--border, #434343) 50%, transparent);
+		}
+		.lh-settings-label {
+			font-size: 12.5px;
+			font-weight: 500;
+			color: var(--foreground, #e6e6e6);
+		}
+		.lh-settings-desc {
+			font-family: var(--font-prose);
+			font-size: 13px;
+			color: var(--muted-foreground, #8d8d8d);
+			margin-top: 2px;
+		}
+		.lh-select {
+			background: var(--card, #1c1c1c);
+			color: var(--foreground, #e6e6e6);
+			border: 1px solid var(--border, #434343);
+			border-radius: 6px;
+			padding: 5px 8px;
+			font-family: var(--font-ui);
+			font-size: 11px;
+		}
+		#preview-toast {
+			position: fixed;
+			right: 16px;
+			bottom: 16px;
+			z-index: 80;
+			background: var(--popover, #1c1c1c);
+			border: 1px solid var(--border, #434343);
+			border-radius: 8px;
+			padding: 8px 12px;
+			font-size: 11px;
+			opacity: 0;
+			pointer-events: none;
+			transition: opacity 150ms ease;
+		}
+		#preview-toast.visible {
+			opacity: 1;
+		}
+	</style>
+</head>
+<body>
+	<div id="preview-bar">
+		<label>Fixture <select id="sel-fixture"></select></label>
+		<label>Theme <select id="sel-theme"></select></label>
+		<label>
+			Width
+			<select id="sel-width">
+				<option value="1100">1100px (wide)</option>
+				<option value="600">600px (narrow)</option>
+				<option value="full">Full</option>
+			</select>
+		</label>
+		<label>
+			View
+			<select id="sel-view">
+				<option value="usage">Usage</option>
+				<option value="settings">Settings</option>
+			</select>
+		</label>
+	</div>
+	<div class="preview-stage">
+		<div id="preview-frame">
+			<div class="lh-topbar">
+				<span id="preview-host-title">Usage</span>
+				<span class="lh-topbar-muted">LearnHarness Preview Host</span>
+			</div>
+			<div id="preview-mount"></div>
+		</div>
+	</div>
+	<div id="preview-toast" role="status" aria-live="polite"></div>
+	<script type="module" src="./preview.js"></script>
+</body>
+</html>

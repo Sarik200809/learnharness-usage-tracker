@@ -1,0 +1,14 @@
+{
+  "note": "Subscription model -> API model used for API-equivalent prices. Exact keys win; '<provider>:*' maps any id of that provider to '<target-provider>:<same id>'.",
+  "aliases": {
+    "claude-code:opus": "anthropic:claude-opus-5-5",
+    "claude-code:sonnet": "anthropic:claude-sonnet-5-5",
+    "claude-code:haiku": "anthropic:claude-haiku-5-5",
+    "claude-code:fable": "anthropic:claude-fable-5-2",
+    "claude-code:*": "anthropic:*",
+    "chatgpt:*": "openai:*",
+    "openai-chatgpt:*": "openai:*",
+    "github-copilot-subscription:*": "openai:*",
+    "xai-subscription:*": "xai:*"
+  }
+}

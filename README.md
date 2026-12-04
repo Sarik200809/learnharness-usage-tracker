@@ -1,0 +1,90 @@
+# Usage — LearnHarness plugin
+
+A dashboard of LearnHarness's **own** model usage: processed tokens, sessions and
+API-equivalent cost by day, provider, model and session. Inspired by T3 Code's Usage page,
+styled with LearnHarness's theme tokens.
+
+![Usage page with sample data](docs/screenshots/usage-tokens-dark.png)
+
+<sub>Screenshot uses made-up sample data (`showcase` fixture in `dev/fixtures.ts`).</sub>
+
+- **Read-only.** It reads saved sessions, graph-extraction runs, background jobs and other
+  plugins' `usage.jsonl`. It never changes LearnHarness data and **never calls a model**,
+  so it costs nothing to run.
+- **Live.** The page refreshes after each turn while it is open.
+- **One network request.** With **Live prices** on (default), the backend downloads
+  OpenRouter's public price list (`openrouter.ai/api/v1/models`) about once a day. No key,
+  and nothing about you or your usage is sent. Turn it off in Settings to stay fully offline.
+
+## Install
+
+1. Download `usage-tracker-<version>.zip` from the latest
+   [release](../../releases/latest).
+2. In LearnHarness, open **Settings → Community plugins** and copy the plugins directory path.
+3. Extract the zip into that directory. You should end up with
+   `<plugins directory>/usage-tracker/dist/manifest.json`.
+4. Click **Refresh**, enable **Usage**, and open it from the sidebar.
+
+No Node or npm needed. Or clone it straight into the plugins directory (the built `dist/` is
+committed, so there's no build step):
+
+```sh
+git clone https://github.com/Sarik200809/learnharness-usage-tracker.git "<plugins directory>/usage-tracker"
+```
+
+**Updating:** replace the `usage-tracker/dist/` folder (or `git pull`), then restart
+LearnHarness. Keep `usage-tracker/data/`: it holds your settings and price overrides.
+
+## What is counted
+
+| Source | From |
+|---|---|
+| Conversation | Every entry in a session's usage log (`ChatRecord.turns`): teaching/practice turns, side-chat answers and compaction summaries (LearnHarness logs all three there) |
+| Graph extraction | Extractor + auditor stages of each run, chats and imported notes |
+| Background jobs | `jobs/*.json` (research, PDF, visuals, demos…) |
+| Plugins | Other plugins' `data/usage.jsonl` |
+
+If a file format changes in an app update, that source is shown as *unavailable* instead
+of breaking the page.
+
+**Processed tokens** = fresh input + cache reads + cache writes + output (reasoning is part
+of output), the same definition T3 Code uses.
+
+## Cost
+
+Subscription models (ChatGPT plan, Claude Code, Copilot, Grok) have no per-token price,
+so the page shows an **API-equivalent** estimate, marked `≈`: what the same tokens would cost
+on the matching API model. Prices come from, in order: your overrides (Settings → Model
+prices), the LearnHarness model catalog, **live prices from OpenRouter**, then a dated
+snapshot bundled in `src/backend/prices.snapshot.json`.
+Models with no price show `—`, never `$0`. Limits: no long-context/tiered pricing, the
+1-hour cache-write premium is ignored, and old jobs that only stored totals are approximate.
+Turn **Show API-equivalent cost** off in Settings to follow LearnHarness's own rule
+(subscriptions have no dollar cost).
+
+## Screenshots
+
+All screenshots use made-up sample data.
+
+| | |
+|---|---|
+| ![Cost view](docs/screenshots/usage-cost-dark.png) | ![Chart tooltip](docs/screenshots/usage-hover-dark.png) |
+| ![Light theme](docs/screenshots/usage-tokens-light.png) | ![Narrow window](docs/screenshots/usage-narrow-dark.png) |
+| ![Settings](docs/screenshots/settings-dark.png) | ![Model prices](docs/screenshots/settings-prices-dark.png) |
+
+## Develop
+
+```sh
+npm run sdk -- "<authoring skill>/types"   # once (Settings → Community plugins → Download authoring skill)
+npm install                                 # once: build/typecheck tools only
+npm run check                               # typecheck + tests + build into dist/ + size budget
+```
+
+Architecture, data sources, pricing details and the preview page are in
+[`docs/development.md`](docs/development.md); the full plan and decisions are in
+[`spec/`](spec/00-overview.md) and progress in [`state.md`](state.md). Coding agents: start with
+[`AGENTS.md`](AGENTS.md).
+
+## License
+
+[AGPL-3.0](LICENSE)

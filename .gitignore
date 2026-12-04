@@ -1,0 +1,7 @@
+node_modules/
+.sdk/
+data/
+dev/screens/
+release/
+dev/preview.js
+*.tmp

@@ -1,0 +1,34 @@
+{
+  "name": "learnharness-usage-tracker",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "license": "AGPL-3.0-only",
+  "description": "LearnHarness community plugin: usage dashboard for LearnHarness's own model usage.",
+  "author": "Sarik",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Sarik200809/learnharness-usage-tracker.git"
+  },
+  "homepage": "https://github.com/Sarik200809/learnharness-usage-tracker#readme",
+  "scripts": {
+    "sdk": "node scripts/sdk.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --test --test-reporter=dot \"tests/**/*.test.ts\" && TZ=Europe/London node --test --test-reporter=dot tests/buckets.test.ts && TZ=America/St_Johns node --test --test-reporter=dot tests/buckets.test.ts && TZ=Asia/Kolkata node --test --test-reporter=dot tests/buckets.test.ts",
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/build.mjs --preview",
+    "size": "node scripts/size-check.mjs",
+    "check": "npm run typecheck && npm test && npm run build && npm run size",
+    "serve": "node dev/serve.mjs",
+    "package": "npm run build && node scripts/package.mjs"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-agent-core": "1.5.2",
+    "@earendil-works/pi-ai": "1.5.2",
+    "@types/node": "24.13.3",
+    "esbuild": "0.28.2",
+    "learnharness-plugin-api": "file:.sdk",
+    "typebox": "^1.3.27",
+    "typescript": "5.9.3"
+  }
+}
