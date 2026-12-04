@@ -189,9 +189,8 @@ Follow-ups done the same day: author set to "Sarik"; token labels past 1000T gro
 ("1,250T"); README URL filled in and dist/README links made absolute (see Release).
 
 ## Release (04 Dec 2026, Opus)
-- GitHub: https://github.com/Sarik200809/learnharness-usage-tracker (created **private**; the
-  maintainer makes it public after review). Draft release `v0.1.0` with
-  `usage-tracker-0.1.0.zip`.
+- GitHub: https://github.com/Sarik200809/learnharness-usage-tracker, **public** since 04 Dec 2026
+  (maintainer approved). Release `v0.1.0` published with `usage-tracker-0.1.0.zip`.
 - README screenshots retaken from the `showcase` fixture (system Chromium, 2× scale):
   `docs/screenshots/`. Never from real data.
 - `scripts/build.mjs` makes `dist/README.md` links absolute from `package.json` `repository`
