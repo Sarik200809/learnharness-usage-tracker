@@ -196,3 +196,5 @@ Follow-ups done the same day: author set to "Sarik"; token labels past 1000T gro
 - `scripts/build.mjs` makes `dist/README.md` links absolute from `package.json` `repository`
   (images via raw.githubusercontent.com: they show once the repo is public).
 - Commits use the GitHub noreply email (repo-local git config), not a personal address.
+- README gallery rows pair screenshots of the same shape (a tall image stretches its whole row):
+  settings shot at 600 px, Model prices at 800 px, narrow shot cropped to its top part.

@@ -69,8 +69,8 @@ All screenshots use made-up sample data.
 | | |
 |---|---|
 | ![Cost view](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-cost-dark.png) | ![Chart tooltip](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-hover-dark.png) |
-| ![Light theme](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-tokens-light.png) | ![Narrow window](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-narrow-dark.png) |
-| ![Settings](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/settings-dark.png) | ![Model prices](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/settings-prices-dark.png) |
+| ![Light theme](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-tokens-light.png) | ![Model prices](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/settings-prices-dark.png) |
+| ![Settings](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/settings-dark.png) | ![Narrow window (top of the page)](https://raw.githubusercontent.com/Sarik200809/learnharness-usage-tracker/main/docs/screenshots/usage-narrow-dark.png) |
 
 ## Develop
 

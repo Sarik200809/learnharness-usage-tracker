@@ -69,8 +69,8 @@ All screenshots use made-up sample data.
 | | |
 |---|---|
 | ![Cost view](docs/screenshots/usage-cost-dark.png) | ![Chart tooltip](docs/screenshots/usage-hover-dark.png) |
-| ![Light theme](docs/screenshots/usage-tokens-light.png) | ![Narrow window](docs/screenshots/usage-narrow-dark.png) |
-| ![Settings](docs/screenshots/settings-dark.png) | ![Model prices](docs/screenshots/settings-prices-dark.png) |
+| ![Light theme](docs/screenshots/usage-tokens-light.png) | ![Model prices](docs/screenshots/settings-prices-dark.png) |
+| ![Settings](docs/screenshots/settings-dark.png) | ![Narrow window (top of the page)](docs/screenshots/usage-narrow-dark.png) |
 
 ## Develop
 
