@@ -1,6 +1,6 @@
 {
   "name": "learnharness-usage-tracker",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
@@ -20,7 +20,8 @@
     "size": "node scripts/size-check.mjs",
     "check": "npm run typecheck && npm test && npm run build && npm run size",
     "serve": "node dev/serve.mjs",
-    "package": "npm run build && node scripts/package.mjs"
+    "package": "npm run build && node scripts/package.mjs",
+    "release": "node scripts/release.mjs"
   },
   "devDependencies": {
     "@earendil-works/pi-agent-core": "1.5.2",

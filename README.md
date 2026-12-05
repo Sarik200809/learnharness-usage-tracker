@@ -18,6 +18,29 @@ styled with LearnHarness's theme tokens.
 
 ## Install
 
+### From the community catalog (recommended)
+
+Needs LearnHarness **0.8.0** or newer.
+
+1. Open **Settings → Community plugins** and turn community plugins on if you haven't.
+2. Click **Browse**, find **Usage** (by Sarik) and click **Install**. LearnHarness downloads
+   this repository's release ZIP and checks it against the catalog's checksum.
+3. Plugins install switched off: enable **Usage**, then open it from the sidebar.
+
+**Updating:** when a new version is in the catalog, Browse shows **Update** on Usage.
+Disable Usage, click **Update**, restart LearnHarness, then enable it again. Your settings
+and price overrides (`usage-tracker/data/`) are kept. A new version reaches the catalog once
+its maintainer lists the release, so it can show up there a little after it appears on
+GitHub.
+
+**Already installed by hand?** The catalog only installs over an empty spot and only
+updates copies it installed itself. To switch: close LearnHarness, move
+`<plugins directory>/usage-tracker/data/` somewhere safe, delete the `usage-tracker` folder,
+start LearnHarness and install from Browse, then put `data/` back (with Usage disabled) and
+restart before enabling it.
+
+### By hand
+
 1. Download `usage-tracker-<version>.zip` from the latest
    [release](../../releases/latest).
 2. In LearnHarness, open **Settings → Community plugins** and copy the plugins directory path.
@@ -32,8 +55,8 @@ committed, so there's no build step):
 git clone https://github.com/Sarik200809/learnharness-usage-tracker.git "<plugins directory>/usage-tracker"
 ```
 
-**Updating:** replace the `usage-tracker/dist/` folder (or `git pull`), then restart
-LearnHarness. Keep `usage-tracker/data/`: it holds your settings and price overrides.
+To update a copy installed by hand, replace the `usage-tracker/dist/` folder (or
+`git pull`), then restart LearnHarness. Keep `usage-tracker/data/`.
 
 ## What is counted
 
