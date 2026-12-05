@@ -120,7 +120,7 @@ with token counts.
 
 | Source | Read from | API |
 |---|---|---|
-| Conversation | `ChatRecord.turns` of every session: teaching/practice turns, side-chat answers, compaction summaries | public (`ctx.learning`) |
+| Conversation | `ChatRecord.turns` of every session: teaching/practice turns, side-chat answers, compaction summaries; provider-billed costs from `ChatRecord.messages` | public (`ctx.learning`) |
 | Graph extraction | extractor and auditor stages of each run, for chats and imported notes | public, plus `sources.json` |
 | Background jobs | `jobs/*.json` | files, shape-checked |
 | Plugins | other plugins' `data/usage.jsonl` (host-priced lines keep the host's cost) | files, shape-checked |
@@ -152,6 +152,17 @@ they get an **API-equivalent** estimate, marked `≈`. Lookup, first hit wins:
 4. **Bundled snapshot** (API models only).
 5. Otherwise the same chain for the model's **alias target** (subscription model → its API
    model, from `aliases.default.json` plus user edits).
+
+For `openrouter:*` models, step 3 (live) is tried before step 2: the catalog ships with the
+app and can show a stale or discounted single-provider rate.
+
+**Provider-billed cost.** For OpenRouter calls pi-ai saves the real charge on the chat message
+(`usage.cost.total` with `totalFromProvider: true`, in `ChatRecord.messages`). The store joins
+each turn step to its message by model and the four token counts and stores it as
+`CallTokens.costUsd`; such a call costs exactly that. Per model, billed ÷ estimated over calls
+with both (3 or more) gives a **billed ratio** that scales the estimate of that model's calls
+with no billed cost (extraction runs, jobs, older turns). Details in
+[`spec/01-data-and-sync.md`](../spec/01-data-and-sync.md) §4.
 
 No price → `—` in the UI, never `$0`. The origin of every price (override, catalog, online,
 alias, snapshot, recorded, none) is shown on the prices page.

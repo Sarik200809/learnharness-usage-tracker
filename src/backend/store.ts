@@ -13,7 +13,7 @@ import type { SessionInfo, SourceId, SourceStatus, UsageEvent } from "../core/ty
 export interface LearningLike {
 	readonly directory: string;
 	listSessions(): ReadonlyArray<{ id: string; title: string; updatedAt: string; kind: string }>;
-	getSession(id: string): { turns?: unknown; extractions?: unknown } | null;
+	getSession(id: string): { turns?: unknown; extractions?: unknown; messages?: unknown } | null;
 	readGraphFile(name: "sources.json"): unknown;
 }
 
@@ -23,7 +23,8 @@ interface Counts { convRecords: number; convSkipped: number; extrRecords: number
 interface JobEntry { stamp: FileStamp; event: UsageEvent | null; bad: boolean }
 interface PluginEntry { pluginId: string; bytes: number; lines: number; events: UsageEvent[]; skipped: number; mtimeMs: number }
 
-const CACHE_VERSION = 1;
+/** 2: conversation calls carry provider-billed `costUsd`; v1 caches are rebuilt. */
+const CACHE_VERSION = 2;
 const SAVE_DELAY_MS = 10_000;
 
 export interface Snapshot {
@@ -146,9 +147,9 @@ export class EventStore {
 			}
 			this.forced.delete(item.id);
 			this.checkAbort();
-			let record: { turns?: unknown; extractions?: unknown } | null = null;
+			let record: { turns?: unknown; extractions?: unknown; messages?: unknown } | null = null;
 			try { this.getSessionCalls++; record = this.learning.getSession(item.id); } catch { record = null; }
-			const conv = conversationEvents(item.id, record?.turns);
+			const conv = conversationEvents(item.id, record?.turns, record?.messages);
 			const extr = extractionEvents(`chat:${item.id}`, record?.extractions, item.id);
 			this.sessions.set(item.id, {
 				// A failed read is not cached: an empty stamp makes the next get() try again.

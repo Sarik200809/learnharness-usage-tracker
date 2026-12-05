@@ -1,7 +1,8 @@
 /**
  * Price resolution (docs/development.md: Pricing), first hit wins:
  *   override → host catalog → live (OpenRouter) → bundled snapshot
- * for the model itself, then the same chain for its alias target (subscription model →
+ * (for "openrouter:*" models live comes before the catalog: it is OpenRouter's own current
+ * list, while the catalog is the copy shipped with the app) for the model itself, then the same chain for its alias target (subscription model →
  * API model). Subscription models are always "api-equivalent".
  * Overrides may be keyed by the merged model ("chatgpt:…" also covers "openai-chatgpt:…").
  */
@@ -55,6 +56,10 @@ export function makeResolver(input: ResolverInput): (model: string) => ResolvedP
 	const lookup = (model: string, apiSources: boolean): { price: Price; origin: PriceOrigin } | null => {
 		const o = own(model);
 		if (o) return { price: o, origin: "override" };
+		if (apiSources && model.startsWith("openrouter:")) {
+			const live = input.online?.(model);
+			if (live) return { price: live, origin: "online" };
+		}
 		const c = catalog.get(model);
 		if (c) return { price: c, origin: "catalog" };
 		if (!apiSources) return null;

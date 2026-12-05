@@ -41,6 +41,8 @@ interface CallTokens {            // same meaning as host CallUsage
   cacheWrite?: number;
   cacheWrite1h?: number;          // subset of cacheWrite
   reasoning?: number;             // subset of output, display only
+  costUsd?: number;               // provider-billed USD for this call (OpenRouter), from the
+                                  // chat message's usage.cost.total when totalFromProvider
 }
 
 interface UsageEvent {
@@ -84,6 +86,10 @@ Prices are USD per 1M tokens: `{input, output, cacheRead, cacheWrite}`.
    product id, e.g. `chatgpt:x` also covers `openai-chatgpt:x`).
 2. Host catalog (`ctx.inference.catalog()`): entry with same `provider` and `id` and
    non-null `cost` (an all-zero cost on a subscription model is ignored).
+   **Exception (05 Dec 2026):** for `openrouter:*` models the live price (step 3) is tried
+   before the catalog. The catalog is the list shipped with the app and can be stale or show
+   one provider's discounted rate (seen: `deepseek/deepseek-v4.1-flash` output $0.2028 in the
+   catalog vs $0.48 on OpenRouter's list).
 3. **Live prices** (setting `onlinePrices`, on by default, added 04 Dec 2026 at the maintainer's
    request): OpenRouter's public model list `https://openrouter.ai/api/v1/models`, one GET
    with no key and nothing about the user, fetched in the background at most once a day
@@ -113,6 +119,27 @@ API-equivalent prices.
 
 **Plugin lines** with `recordedCostUsd > 0` use that number (`basis: "api"`), the host
 already priced them.
+
+**Provider-billed calls (05 Dec 2026).** OpenRouter serves one model through many providers at
+different rates, so no single listed price matches the bill. pi-ai replaces a call's
+`usage.cost.total` with OpenRouter's reported charge and sets `totalFromProvider: true`; the
+host keeps that on the assistant message in `ChatRecord.messages` (public), not in `turns`.
+- Join: each turn step is matched to an assistant message with the same `provider:model` and
+  the same four token counts; messages are used once each, in transcript order. Matched steps
+  get `costUsd`. Unmatched steps (older chats, compacted transcripts, side chats) stay estimates.
+  Only `total` is used: the per-type parts next to it are still catalog estimates.
+- Cost: a call with `costUsd` costs exactly that (a billed `$0` is `$0`). Its split by token
+  type follows the price's proportions so "Cost by type" still adds up; with no price it is
+  left out of the split. An event with billed calls plus calls that have no price counts as
+  unpriced (`incomplete`).
+- **Billed ratio:** per model, `Σ billed ÷ Σ price estimate` over calls that have both (needs
+  `MIN_BILLED_CALLS` = 3, `basis: "api"` only, fitted over all events so it doesn't change with
+  the range). Calls of that model without a billed cost (extraction runs, jobs, older turns)
+  are estimated at price × ratio and counted in `adjustedEvents`.
+- Report: `total.billedUsd` (null when nothing billed) and `total.adjustedEvents` feed the
+  footnote; price rows carry `billedShare` and `resolved.billedRatio`.
+- The event cache is version 2 (`data/cache/events-v1.json` keeps its name); v1 files are
+  ignored and rebuilt.
 
 **Cache savings:** `cacheRead · (p.input − p.cacheRead) / 1e6` per call, priced events only.
 

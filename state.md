@@ -1,7 +1,11 @@
 # State
-Updated: 04 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
+Updated: 05 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
 
 ## Now
+- **05 Dec 2026, branch `openrouter-billed-cost`:** OpenRouter calls use the provider-billed
+  cost saved on chat messages, a per-model billed ratio scales the rest, and `openrouter:*`
+  models take the live price before the app catalog. Section below. `npm run check` passes
+  (136 tests, 117.6 KB). Reviews pending (Neon, Copilot); not tried in the app yet.
 - Code complete for S0–S9 plus live prices. `npm run check` passes (typecheck, 119 tests +
   3 extra time zones, build, size 113.3 KB / 150 KB).
 - Cleanup 04 Dec 2026: personal data removed from docs and fixtures; old screenshots under
@@ -39,6 +43,9 @@ Updated: 04 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
 - 04 Dec 2026: Metric toggle is Cost | Tokens; T3's Limits dropped; Sessions is a
   Breakdown tab (from Neon's design brief).
 - 04 Dec 2026: Breakdown rows carry `turns` (session tab column "Turns").
+- 05 Dec 2026: Provider-billed cost wins over any price; billed ratio needs 3 calls and is fitted
+  over all time; OpenRouter models prefer live over catalog (user report: plugin $0.35 vs
+  OpenRouter key $1.40 for DeepSeek V4.1 Flash).
 - 04 Dec 2026: Side-chat answers and compaction summaries ARE counted (they are in
   `ChatRecord.turns`; checked in LH source). Docs and footnote corrected.
 
@@ -154,7 +161,21 @@ closed; `.playwright-cli/` and temp folders removed.
   keys on editor buttons, resync reaches settings, load() can't overwrite a fresher fetch.
   Tests added for each (112 pass).
 
+## OpenRouter billed cost (05 Dec 2026, Opus)
+- Cause of the report: one OpenRouter model is served by ~30 providers (deepseek-v4.1-flash:
+  $0.05–0.45 input, $0.20–1.80 output per 1M); the app catalog showed the cheapest
+  (discounted) one, and cache reads were priced 18× under OpenRouter's list.
+- pi-ai stores OpenRouter's reported charge as `usage.cost.total` + `totalFromProvider: true`
+  on the assistant message. Verified on a real OpenRouter chat (free model, $0 billed,
+  flag saved) and that turn steps match messages by token counts (269/275 on real chats).
+- Not yet verified: a paid model's billed total vs OpenRouter's Activity page.
+- Preview: `api-priced` fixture now has an OpenRouter row (footnote + price-row note);
+  checked dark, light (latte) and 380 px prices page.
+
 ## Known issues / follow-ups
+- Check a paid OpenRouter model's billed total against OpenRouter's Activity page.
+- Upstream idea: LearnHarness could keep the billed cost in `turns` too (and for extraction
+  runs and jobs), so no join or ratio is needed.
 - Q1/Q2/Q3 closed 04 Dec 2026 (Monday; snapshot verified against OpenRouter; no shortcut).
 - Cosmetic: chart y-axis sometimes has generous headroom; >8 models reuse palette colours.
 - Stretch: model detail dialog (maintainer: not needed for now).

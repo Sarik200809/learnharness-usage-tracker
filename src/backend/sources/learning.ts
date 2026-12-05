@@ -2,7 +2,8 @@
  * Public-API sources: conversation turns and graph extraction runs, both read from
  * ChatRecord via ctx.learning, plus notes-source extraction runs from sources.json.
  */
-import { fromCallUsage } from "../../core/tokens.ts";
+import { MAX_BILLED_USD } from "../../core/pricing.ts";
+import { fromCallUsage, tokenCount } from "../../core/tokens.ts";
 import type { CallTokens, UsageEvent } from "../../core/types.ts";
 
 /** Minimal structural view of the host records we read (we never trust them blindly). */
@@ -31,14 +32,55 @@ const parseTime = (v: unknown): number | null => {
 
 export interface ParseResult { events: UsageEvent[]; records: number; skipped: number }
 
-export function conversationEvents(chatId: string, turns: unknown): ParseResult {
+/** Join key for a call: model plus its four token counts (the host copies them from the message). */
+const callKey = (model: string, input: unknown, output: unknown, cacheRead: unknown, cacheWrite: unknown): string =>
+	`${model}|${tokenCount(input) ?? "-"}|${tokenCount(output) ?? "-"}|${tokenCount(cacheRead) ?? "-"}|${tokenCount(cacheWrite) ?? "-"}`;
+
+/**
+ * Provider-billed costs saved on the chat's assistant messages (pi-ai's `usage.cost.total` with
+ * `totalFromProvider: true`, which it sets from OpenRouter's reported charge). Only `total` is
+ * the provider's number; the per-type parts next to it are still catalog estimates.
+ * Returns callKey → costs in transcript order.
+ */
+export function billedCosts(messages: unknown): Map<string, number[]> {
+	const out = new Map<string, number[]>();
+	if (!Array.isArray(messages)) return out;
+	for (const m of messages as Array<Record<string, unknown> | null>) {
+		if (!m || typeof m !== "object" || m.role !== "assistant") continue;
+		if (typeof m.provider !== "string" || typeof m.model !== "string") continue;
+		const usage = m.usage as Record<string, unknown> | undefined;
+		const cost = usage && typeof usage === "object" ? (usage.cost as Record<string, unknown> | undefined) : undefined;
+		if (!cost || typeof cost !== "object" || cost.totalFromProvider !== true) continue;
+		const total = cost.total;
+		if (typeof total !== "number" || !Number.isFinite(total) || total < 0 || total > MAX_BILLED_USD) continue;
+		const key = callKey(`${m.provider}:${m.model}`, usage!.input, usage!.output, usage!.cacheRead, usage!.cacheWrite);
+		let list = out.get(key);
+		if (!list) out.set(key, (list = []));
+		list.push(total);
+	}
+	return out;
+}
+
+/**
+ * @param messages the chat's transcript (`ChatRecord.messages`). Turn steps that match a message
+ *   with a provider-billed cost get it as `costUsd`; each message is used once, in order.
+ */
+export function conversationEvents(chatId: string, turns: unknown, messages?: unknown): ParseResult {
 	const out: ParseResult = { events: [], records: 0, skipped: 0 };
 	if (!Array.isArray(turns)) return out;
+	const billed = billedCosts(messages);
 	for (const t of turns as TurnLike[]) {
 		out.records++;
 		const at = parseTime(t?.at);
 		const calls = stepsOf(t?.steps);
 		if (typeof t?.id !== "string" || at === null || typeof t.model !== "string" || !MODEL_RE.test(t.model) || !calls) { out.skipped++; continue; }
+		if (billed.size > 0) {
+			(t.steps as StepLike[]).forEach((s, i) => {
+				const list = billed.get(callKey(t.model as string, s.inputTokens, s.outputTokens, s.cacheReadTokens, s.cacheWriteTokens));
+				const cost = list?.shift();
+				if (cost !== undefined) calls[i]!.costUsd = cost;
+			});
+		}
 		out.events.push({ key: `conv:${chatId}:${t.id}`, at, source: "conversation", model: t.model, calls, sessionId: chatId });
 	}
 	return out;

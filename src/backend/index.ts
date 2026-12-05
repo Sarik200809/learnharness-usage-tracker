@@ -6,6 +6,7 @@ import path from "node:path";
 import { buildReport } from "../core/report.ts";
 import { canonicalModel, providerLabel, modelIdOf, providerOf } from "../core/providers.ts";
 import { isValidPrice, mergeSettings, isObj } from "../core/validate.ts";
+import { withBilledRatios } from "../core/pricing.ts";
 import { sumCalls, processed } from "../core/tokens.ts";
 import { SOURCE_IDS, type Price, type PricesPayload, type PricesUpdate, type ReportQuery, type Settings } from "../core/types.ts";
 import { PluginStorage } from "./files.ts";
@@ -177,15 +178,25 @@ export function activate(ctx: PluginBackendContext, deps: { fetch?: FetchLike } 
 		const [{ priceOf, prices, aliases }, snap] = await Promise.all([resolver(settings), store.get()]);
 		// One row per product: "openai-chatgpt:x" and "chatgpt:x" are the same model.
 		const tokens = new Map<string, number>();
+		const calls = new Map<string, { all: number; billed: number }>();
 		const variants = new Map<string, Set<string>>();
+		const fitted = withBilledRatios(snap.events, priceOf);
 		for (const ev of snap.events) {
 			if (ev.recordedCostUsd !== undefined) continue; // host-priced plugin lines need no price
 			const key = canonicalModel(ev.model);
 			tokens.set(key, (tokens.get(key) ?? 0) + processed(sumCalls(ev.calls)));
+			const c = calls.get(key) ?? { all: 0, billed: 0 };
+			c.all += ev.calls.length;
+			c.billed += ev.calls.filter((x) => x.costUsd !== undefined).length;
+			calls.set(key, c);
 			let set = variants.get(key);
 			if (!set) variants.set(key, (set = new Set()));
 			set.add(ev.model);
 		}
+		const billedShare = (key: string): number => {
+			const c = calls.get(key);
+			return c && c.all > 0 ? c.billed / c.all : 0;
+		};
 		const overrideOf = (key: string): Price | null => {
 			if (Object.hasOwn(prices.overrides, key)) return prices.overrides[key]!;
 			for (const v of variants.get(key) ?? []) if (Object.hasOwn(prices.overrides, v)) return prices.overrides[v]!;
@@ -195,9 +206,10 @@ export function activate(ctx: PluginBackendContext, deps: { fetch?: FetchLike } 
 			model,
 			label: `${modelIdOf(model)} · ${providerLabel(providerOf(model))}`,
 			tokens: t,
-			resolved: priceOf(model),
+			resolved: fitted(model),
 			override: overrideOf(model),
 			alias: aliasTarget(model, aliases),
+			billedShare: billedShare(model),
 		}));
 		const st = online.status();
 		return {
