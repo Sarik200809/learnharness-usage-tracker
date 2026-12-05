@@ -92,7 +92,8 @@ export function eventCost(event: UsageEvent, resolved: ResolvedPrice, showApiEqu
 		usd,
 		approx: estimatedCalls > 0 && resolved.basis === "api-equivalent",
 		aggregate,
-		byType: split ? byType : null,
+		// A billed amount that can't be split would make the parts not add up to usd.
+		byType: split && unsplit === 0 ? byType : null,
 		savings: price ? savings : null,
 		billed,
 		incomplete: unpricedCalls > 0,
@@ -102,34 +103,53 @@ export function eventCost(event: UsageEvent, resolved: ResolvedPrice, showApiEqu
 
 /** Calls a model needs with both a billed cost and an estimate before its ratio is used. */
 export const MIN_BILLED_CALLS = 3;
+/** A fitted ratio is kept within these bounds (OpenRouter's provider prices for one model
+ * span about 9×, so a wider ratio means bad data, not routing). */
+export const MIN_BILLED_RATIO = 0.1;
+export const MAX_BILLED_RATIO = 10;
+/** Calls whose own billed ÷ estimate is more than this factor from the median are outliers. */
+const OUTLIER_FACTOR = 5;
 
 /**
  * Per model: what the provider billed ÷ what its price would have charged, over calls that
  * have both. OpenRouter routes one model to many providers at different rates, so this
- * reflects how the user's requests were actually served. Only "api" prices are fitted.
+ * reflects how the user's requests were actually served. Only "api" prices that aren't the
+ * user's own override are fitted.
+ * Robust to odd calls: calls far from the median per-call ratio are dropped, and a non-zero
+ * result is clamped to [MIN_BILLED_RATIO, MAX_BILLED_RATIO].
  */
 export function billedRatios(events: readonly UsageEvent[], priceOf: (model: string) => ResolvedPrice): Map<string, number> {
-	const sums = new Map<string, { billed: number; est: number; calls: number }>();
+	const samples = new Map<string, Array<{ billed: number; est: number }>>();
 	for (const ev of events) {
 		if (!ev.calls.some((c) => c.costUsd !== undefined)) continue;
 		const r = priceOf(ev.model);
-		if (!r.price || r.basis !== "api") continue;
-		let s = sums.get(ev.model);
-		if (!s) sums.set(ev.model, (s = { billed: 0, est: 0, calls: 0 }));
+		// An override is the user's own price: never second-guess it with a ratio.
+		if (!r.price || r.basis !== "api" || r.origin === "override") continue;
+		let list = samples.get(ev.model);
+		if (!list) samples.set(ev.model, (list = []));
 		for (const call of ev.calls) {
 			if (call.costUsd === undefined) continue;
 			const c = callCost(call, r.price);
 			const est = c.input + c.output + c.cacheRead + c.cacheWrite;
-			if (est <= 0) continue;
-			s.billed += call.costUsd;
-			s.est += est;
-			s.calls++;
+			if (est > 0) list.push({ billed: call.costUsd, est });
 		}
 	}
 	const out = new Map<string, number>();
-	for (const [model, s] of sums) {
-		const ratio = s.billed / s.est;
-		if (s.calls >= MIN_BILLED_CALLS && Number.isFinite(ratio)) out.set(model, ratio);
+	for (const [model, list] of samples) {
+		if (list.length < MIN_BILLED_CALLS) continue;
+		const per = list.map((x) => x.billed / x.est).sort((a, b) => a - b);
+		const mid = per.length >> 1;
+		const median = per.length % 2 ? per[mid]! : (per[mid - 1]! + per[mid]!) / 2;
+		const kept = median > 0
+			? list.filter((x) => { const r = x.billed / x.est; return r >= median / OUTLIER_FACTOR && r <= median * OUTLIER_FACTOR; })
+			: list.filter((x) => x.billed === 0);
+		if (kept.length < MIN_BILLED_CALLS) continue;
+		const billed = kept.reduce((a, x) => a + x.billed, 0);
+		const est = kept.reduce((a, x) => a + x.est, 0);
+		const ratio = est > 0 ? billed / est : Number.NaN;
+		if (!Number.isFinite(ratio)) continue;
+		// Mostly-$0 bills (a free promotion) give exactly 0; anything else is clamped.
+		out.set(model, ratio === 0 ? 0 : Math.min(MAX_BILLED_RATIO, Math.max(MIN_BILLED_RATIO, ratio)));
 	}
 	return out;
 }

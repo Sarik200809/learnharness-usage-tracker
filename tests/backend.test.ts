@@ -301,3 +301,18 @@ test("store: jobs are unavailable when every real job fails, even beside skipped
 	assert.equal(job.records, 1);
 	rmSync(d.root, { recursive: true });
 });
+
+test("backend: billedShare counts every call of an aggregate job", async () => {
+	const d = makeData();
+	// One billed conversation call on the job's model; the job (3 calls, aggregate) has none.
+	d.chats.s1!.turns.push(turn("t5", "2026-12-01T12:00:00Z", "chatgpt:gpt-6-luna"));
+	(d.chats.s1 as unknown as { messages: unknown[] }).messages = [{
+		role: "assistant", provider: "chatgpt", model: "gpt-6-luna", id: "m5",
+		usage: { input: 100, output: 20, cacheRead: 1000, cacheWrite: 0, cost: { total: 0.001, totalFromProvider: true } },
+	}];
+	const b = fakeCtx(d);
+	const p = await b.call("prices.get") as { rows: Array<{ model: string; billedShare: number }> };
+	assert.equal(p.rows.find((r) => r.model === "chatgpt:gpt-6-luna")!.billedShare, 0.25);
+	for (const fn of b.cleanups) await fn();
+	rmSync(d.root, { recursive: true });
+});

@@ -64,11 +64,16 @@ export function billedCosts(messages: unknown): Map<string, number[]> {
 /**
  * @param messages the chat's transcript (`ChatRecord.messages`). Turn steps that match a message
  *   with a provider-billed cost get it as `costUsd`; each message is used once, in order.
+ *   A join key whose message count differs from its step count is ambiguous and its steps stay
+ *   estimated rather than risk taking another call's charge. More messages than steps (an
+ *   aborted call that was saved but never logged) is fine when all their costs are equal; fewer
+ *   messages (unbilled older turns, a compacted transcript) never is.
  */
 export function conversationEvents(chatId: string, turns: unknown, messages?: unknown): ParseResult {
 	const out: ParseResult = { events: [], records: 0, skipped: 0 };
 	if (!Array.isArray(turns)) return out;
 	const billed = billedCosts(messages);
+	const pending: Array<{ key: string; call: CallTokens }> = [];
 	for (const t of turns as TurnLike[]) {
 		out.records++;
 		const at = parseTime(t?.at);
@@ -76,12 +81,25 @@ export function conversationEvents(chatId: string, turns: unknown, messages?: un
 		if (typeof t?.id !== "string" || at === null || typeof t.model !== "string" || !MODEL_RE.test(t.model) || !calls) { out.skipped++; continue; }
 		if (billed.size > 0) {
 			(t.steps as StepLike[]).forEach((s, i) => {
-				const list = billed.get(callKey(t.model as string, s.inputTokens, s.outputTokens, s.cacheReadTokens, s.cacheWriteTokens));
-				const cost = list?.shift();
-				if (cost !== undefined) calls[i]!.costUsd = cost;
+				const key = callKey(t.model as string, s.inputTokens, s.outputTokens, s.cacheReadTokens, s.cacheWriteTokens);
+				if (billed.has(key)) pending.push({ key, call: calls[i]! });
 			});
 		}
 		out.events.push({ key: `conv:${chatId}:${t.id}`, at, source: "conversation", model: t.model, calls, sessionId: chatId });
+	}
+	const steps = new Map<string, number>();
+	for (const p of pending) steps.set(p.key, (steps.get(p.key) ?? 0) + 1);
+	// Decided per key before any message is used.
+	const sure = new Set<string>();
+	for (const [key, n] of steps) {
+		const list = billed.get(key)!;
+		// Fewer messages than steps: some steps were never billed (or the transcript was
+		// compacted), and we can't tell which. Equal costs only help when there are enough.
+		if (list.length === n || (list.length > n && list.every((c) => c === list[0]))) sure.add(key);
+	}
+	for (const { key, call } of pending) {
+		const cost = sure.has(key) ? billed.get(key)!.shift() : undefined;
+		if (cost !== undefined) call.costUsd = cost;
 	}
 	return out;
 }

@@ -126,18 +126,25 @@ different rates, so no single listed price matches the bill. pi-ai replaces a ca
 host keeps that on the assistant message in `ChatRecord.messages` (public), not in `turns`.
 - Join: each turn step is matched to an assistant message with the same `provider:model` and
   the same four token counts; messages are used once each, in transcript order. Matched steps
-  get `costUsd`. Unmatched steps (older chats, compacted transcripts, side chats) stay estimates.
+  get `costUsd`. If a key has a different number of messages than steps the match is
+  ambiguous and those steps stay estimated. The one exception: more messages than steps (an
+  aborted call saved but never logged) when all their costs are equal. Fewer messages than
+  steps (older unbilled turns, a compacted transcript) never matches. Unmatched steps (older chats, compacted transcripts, side chats) stay estimates.
   Only `total` is used: the per-type parts next to it are still catalog estimates.
 - Cost: a call with `costUsd` costs exactly that (a billed `$0` is `$0`). Its split by token
-  type follows the price's proportions so "Cost by type" still adds up; with no price it is
-  left out of the split. An event with billed calls plus calls that have no price counts as
+  type follows the price's proportions so "Cost by type" still adds up; if any billed amount
+  in an event can't be split (no price, or zero tokens) the event has no split at all. An event with billed calls plus calls that have no price counts as
   unpriced (`incomplete`).
 - **Billed ratio:** per model, `Σ billed ÷ Σ price estimate` over calls that have both (needs
-  `MIN_BILLED_CALLS` = 3, `basis: "api"` only, fitted over all events so it doesn't change with
-  the range). Calls of that model without a billed cost (extraction runs, jobs, older turns)
+  `MIN_BILLED_CALLS` = 3, `basis: "api"` only, never for a user override, fitted over all
+  events so it doesn't change with the range). Calls whose own ratio is over 5× away from the
+  median are dropped first (the 3-call minimum is checked again after that), and a
+  non-zero result is clamped to 0.1–10 (one model's OpenRouter prices span about 9×); all-$0
+  bills give exactly 0. Calls of that model without a billed cost (extraction runs, jobs, older turns)
   are estimated at price × ratio and counted in `adjustedEvents`.
 - Report: `total.billedUsd` (null when nothing billed) and `total.adjustedEvents` feed the
-  footnote; price rows carry `billedShare` and `resolved.billedRatio`.
+  footnote (Cost view only); price rows carry `billedShare` (aggregate jobs count all their
+  calls) and `resolved.billedRatio`.
 - The event cache is version 2 (`data/cache/events-v1.json` keeps its name); v1 files are
   ignored and rebuilt.
 

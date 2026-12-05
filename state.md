@@ -5,7 +5,8 @@ Updated: 05 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
 - **05 Dec 2026, branch `openrouter-billed-cost`:** OpenRouter calls use the provider-billed
   cost saved on chat messages, a per-model billed ratio scales the rest, and `openrouter:*`
   models take the live price before the app catalog. Section below. `npm run check` passes
-  (136 tests, 117.6 KB). Reviews pending (Neon, Copilot); not tried in the app yet.
+  (145 tests, 119.1 KB). Reviewed by Gemini 4 Neon and GitHub Copilot (auto → GPT-6 Luna);
+  all findings fixed. Not tried in the app yet.
 - Code complete for S0–S9 plus live prices. `npm run check` passes (typecheck, 119 tests +
   3 extra time zones, build, size 113.3 KB / 150 KB).
 - Cleanup 04 Dec 2026: personal data removed from docs and fixtures; old screenshots under
@@ -169,6 +170,15 @@ closed; `.playwright-cli/` and temp folders removed.
   on the assistant message. Verified on a real OpenRouter chat (free model, $0 billed,
   flag saved) and that turn steps match messages by token counts (269/275 on real chats).
 - Not yet verified: a paid model's billed total vs OpenRouter's Activity page.
+- Review triage (all fixed, tests added): Copilot: FIFO could hand an aborted call's charge
+  to a real one → ambiguous keys stay estimated; byType short when a billed amount couldn't
+  be split → no split; ratio blown up by one odd call → median outlier filter + 0.1–10 clamp;
+  footnote caveat for unpriced calls; "all" shown below 100%. Neon: overrides were cancelled
+  by the ratio → overrides not fitted; fewer messages than steps let an old turn take a new
+  charge → never matched; footnote showed in Tokens view, said "the rest is estimated" when
+  all was billed, and warned about hidden subscriptions; billedShare ignored aggregate job
+  calls; call minimum not re-checked after outliers; "all of calls" wording and a "no price"
+  warning on fully billed rows.
 - Preview: `api-priced` fixture now has an OpenRouter row (footnote + price-row note);
   checked dark, light (latte) and 380 px prices page.
 

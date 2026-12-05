@@ -3,7 +3,7 @@
  */
 import type { PluginBackendContext } from "learnharness-plugin-api";
 import path from "node:path";
-import { buildReport } from "../core/report.ts";
+import { buildReport, callCount } from "../core/report.ts";
 import { canonicalModel, providerLabel, modelIdOf, providerOf } from "../core/providers.ts";
 import { isValidPrice, mergeSettings, isObj } from "../core/validate.ts";
 import { withBilledRatios } from "../core/pricing.ts";
@@ -186,7 +186,7 @@ export function activate(ctx: PluginBackendContext, deps: { fetch?: FetchLike } 
 			const key = canonicalModel(ev.model);
 			tokens.set(key, (tokens.get(key) ?? 0) + processed(sumCalls(ev.calls)));
 			const c = calls.get(key) ?? { all: 0, billed: 0 };
-			c.all += ev.calls.length;
+			c.all += callCount(ev); // aggregate jobs hold one summed pseudo-call for many
 			c.billed += ev.calls.filter((x) => x.costUsd !== undefined).length;
 			calls.set(key, c);
 			let set = variants.get(key);
