@@ -153,6 +153,15 @@ export function originText(row: PriceRow, online: OnlinePriceStatus, snapshotDat
 	}
 }
 
+/** Billed-cost note for a price row, or "" when none of its calls were billed by the provider. */
+export function billedText(row: PriceRow): string {
+	if (row.billedShare <= 0) return "";
+	const pct = row.billedShare >= 0.995 ? "all" : row.billedShare < 0.01 ? "<1%" : `${Math.round(row.billedShare * 100)}%`;
+	const ratio = row.resolved.billedRatio;
+	const scaled = ratio !== undefined && row.billedShare < 1 ? `; other calls estimated at ×${ratio < 10 ? ratio.toFixed(2) : ratio.toFixed(1)} this price` : "";
+	return `${pct} of calls billed by provider${scaled}`;
+}
+
 function onlineLine(online: OnlinePriceStatus): string {
 	if (!online.enabled) return "Live prices are off. Using LearnHarness's model list and the bundled prices.";
 	if (online.fetching) return `Updating from ${online.source}…`;
@@ -414,7 +423,7 @@ export function mountSettingsPage(
 				el("h3", { className: "ut-prices-title", text: "Model prices" }),
 				el("p", {
 					className: "ut-prices-intro",
-					text: "USD per 1M tokens. Prices are found automatically: LearnHarness's model list first, then live OpenRouter prices, then the prices bundled with the plugin. Override one only if it's wrong.",
+					text: "USD per 1M tokens. Prices are found automatically: LearnHarness's model list first (live prices first for OpenRouter models), then live OpenRouter prices, then the prices bundled with the plugin. Calls OpenRouter reported a charge for use that charge instead. Override a price only if it's wrong.",
 				}),
 			),
 		);
@@ -505,7 +514,7 @@ export function mountSettingsPage(
 							el("div", { className: "ut-price-model", text: prettyModel(row.model), title: row.model }),
 							el("div", {
 								className: row.resolved.origin === "none" ? "ut-price-origin ut-status-warn" : "ut-price-origin",
-								text: `${originText(row, p.online, p.snapshotDate)} · ${formatTokens(row.tokens)} tokens`,
+								text: [originText(row, p.online, p.snapshotDate), `${formatTokens(row.tokens)} tokens`, billedText(row)].filter(Boolean).join(" · "),
 							}),
 						),
 						editBtn,

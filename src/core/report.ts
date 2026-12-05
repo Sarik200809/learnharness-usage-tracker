@@ -3,7 +3,7 @@
  * everything comes in through the arguments (docs/development.md: Data, Pricing).
  */
 import { rangeBuckets, bucketIndex } from "./buckets.ts";
-import { eventCost, type EventCost } from "./pricing.ts";
+import { eventCost, withBilledRatios, type EventCost } from "./pricing.ts";
 import { assignColors, canonicalModel, canonicalProvider, OTHER_KEY, providerOf, modelIdOf } from "./providers.ts";
 import { processed, sumCalls } from "./tokens.ts";
 import type {
@@ -102,10 +102,12 @@ export function buildReport(input: ReportInput): Report {
 	// Colors are assigned over every key in the (unranged) data so they stay put across ranges.
 	const colors = assignColors(input.events.map((ev) => seriesKey(ev, query.groupBy)), query.groupBy);
 
+	// Ratios are fitted over all events (not just this range) so a model's estimate is stable.
+	const fitted = withBilledRatios(input.events, input.priceOf);
 	const priceCache = new Map<string, ResolvedPrice>();
 	const priceOf = (model: string): ResolvedPrice => {
 		let p = priceCache.get(model);
-		if (!p) { p = input.priceOf(model); priceCache.set(model, p); }
+		if (!p) { p = fitted(model); priceCache.set(model, p); }
 		return p;
 	};
 
@@ -124,6 +126,9 @@ export function buildReport(input: ReportInput): Report {
 	let events = 0;
 	let unpricedEvents = 0;
 	let approximateEvents = 0;
+	let billedUsd = 0;
+	let billedSeen = false;
+	let adjustedEvents = 0;
 
 	for (const ev of filtered) {
 		const bi = bucketIndex(range, ev.at);
@@ -133,8 +138,10 @@ export function buildReport(input: ReportInput): Report {
 		const sums = sumCalls(ev.calls);
 		const tokens = processed(sums);
 		const cost = eventCost(ev, priceOf(ev.model), settings.showApiEquivalent);
-		if (cost.usd === null) unpricedEvents++;
-		else if (cost.aggregate) approximateEvents++;
+		if (cost.usd === null || cost.incomplete) unpricedEvents++;
+		if (cost.usd !== null && cost.aggregate) approximateEvents++;
+		if (cost.adjusted) adjustedEvents++;
+		if (ev.calls.some((c) => c.costUsd !== undefined)) { billedUsd += cost.billed; billedSeen = true; }
 
 		tokenParts.cachedInput += sums.cacheRead ?? 0;
 		tokenParts.uncachedInput += sums.input ?? 0;
@@ -266,6 +273,8 @@ export function buildReport(input: ReportInput): Report {
 			events,
 			unpricedEvents,
 			approximateEvents,
+			billedUsd: billedSeen ? billedUsd : null,
+			adjustedEvents,
 		},
 		series,
 		buckets,

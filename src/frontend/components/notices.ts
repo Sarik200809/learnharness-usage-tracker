@@ -1,6 +1,6 @@
 import type { PluginFrontendContext } from "learnharness-plugin-api";
 import type { Report, SourceStatus } from "../../core/types.ts";
-import { formatInt, sourceLabel } from "../../core/format.ts";
+import { formatInt, formatUsd, sourceLabel } from "../../core/format.ts";
 import { clear, el, on } from "../dom.ts";
 
 export function renderSourceNotice(
@@ -125,6 +125,16 @@ export function renderFootnote(container: HTMLElement, report: Report): void {
 	if (report.query.metric === "cost" || report.total.approxCost) {
 		parts.push(
 			`${report.total.approxCost ? "Costs marked ≈ are API-equivalent estimates. " : ""}Prices come from your overrides, the LearnHarness model list, live OpenRouter prices or a bundled snapshot; tiered long-context rates and 1-hour cache-write premiums are not modeled.`,
+		);
+	}
+	if (report.total.billedUsd !== null) {
+		parts.push(
+			`${formatUsd(report.total.billedUsd)} of this is what the provider billed (OpenRouter reports the real charge per call); the rest is estimated from prices.`,
+		);
+	}
+	if (report.total.adjustedEvents > 0) {
+		parts.push(
+			`${formatInt(report.total.adjustedEvents)} ${report.total.adjustedEvents === 1 ? "record without a billed cost was" : "records without a billed cost were"} estimated at the rate the provider billed for the same model.`,
 		);
 	}
 	if (report.total.approximateEvents > 0) {

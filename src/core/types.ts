@@ -19,6 +19,9 @@ export interface CallTokens {
 	cacheWrite1h?: number;
 	/** Subset of output; display only. */
 	reasoning?: number;
+	/** USD the provider billed for this call, as saved by the host on the chat message
+	 * (`usage.cost.total` with `totalFromProvider`, e.g. OpenRouter). Replaces the price estimate. */
+	costUsd?: number;
 }
 
 export interface UsageEvent {
@@ -90,6 +93,9 @@ export interface ResolvedPrice {
 	origin: PriceOrigin;
 	/** Alias target "provider:id" when origin is alias/snapshot via an alias. */
 	via?: string;
+	/** Multiplier fitted from this model's provider-billed calls (billed ÷ estimated), applied
+	 * to its calls that have no billed cost. Absent when there is nothing to fit. */
+	billedRatio?: number;
 }
 
 export type SourceState = "ok" | "partial" | "unavailable";
@@ -189,6 +195,10 @@ export interface Report {
 		unpricedEvents: number;
 		/** Events priced from summed (not per-call) usage. */
 		approximateEvents: number;
+		/** USD the provider reported billing (part of costUsd); null when no call has it. */
+		billedUsd: number | null;
+		/** Events whose estimate was scaled by their model's billed ratio. */
+		adjustedEvents: number;
 	};
 	/** Sorted by active metric, descending. Max 6 + one "other" row (key "__other"). */
 	series: ReportSeries[];
@@ -224,6 +234,8 @@ export interface PriceRow {
 	override: Price | null;
 	/** Alias target if any. */
 	alias: string | null;
+	/** Share of this model's calls with a provider-billed cost, 0..1. */
+	billedShare: number;
 }
 
 export interface OnlinePriceStatus {

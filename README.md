@@ -57,6 +57,10 @@ so the page shows an **API-equivalent** estimate, marked `≈`: what the same to
 on the matching API model. Prices come from, in order: your overrides (Settings → Model
 prices), the LearnHarness model catalog, **live prices from OpenRouter**, then a dated
 snapshot bundled in `src/backend/prices.snapshot.json`.
+**OpenRouter** calls use the charge OpenRouter actually reported (LearnHarness saves it on
+each chat message), since one model can be served by many providers at different prices.
+OpenRouter calls without a saved charge, such as graph extraction, are estimated at the rate
+your billed calls of the same model came out to.
 Models with no price show `—`, never `$0`. Limits: no long-context/tiered pricing, the
 1-hour cache-write premium is ignored, and old jobs that only stored totals are approximate.
 Turn **Show API-equivalent cost** off in Settings to follow LearnHarness's own rule
