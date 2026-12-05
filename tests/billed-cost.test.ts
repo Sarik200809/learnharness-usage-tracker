@@ -193,3 +193,72 @@ test("store: reads billed costs from the chat's messages; a v1 cache is rebuilt"
 	assert.equal(snap.events[0]!.calls[0]!.costUsd, 0.0123);
 	store.dispose();
 });
+
+// ---- review fixes (Copilot review, 05 Dec 2026) ----
+
+test("conversationEvents: an extra message with the same counts but another cost leaves the step estimated", () => {
+	// An aborted call saved a message but no turn step: FIFO would hand its $0.01 to the real call.
+	const r = conversationEvents("c1", [turn("t1", [step(100, 10)])], [msg(100, 10, 0.01), msg(100, 10, 0.02)]);
+	assert.equal(r.events[0]!.calls[0]!.costUsd, undefined);
+	const same = conversationEvents("c1", [turn("t1", [step(100, 10)])], [msg(100, 10, 0.02), msg(100, 10, 0.02)]);
+	assert.equal(same.events[0]!.calls[0]!.costUsd, 0.02);
+});
+
+test("eventCost: a billed amount that can't be split drops byType instead of a short split", () => {
+	const c = eventCost(event([{ input: 0, output: 0, costUsd: 0.5 }, { input: 1_000_000, output: 0 }]), api(), true);
+	close(c.usd, 1.5);
+	assert.equal(c.byType, null);
+});
+
+test("billedRatios: one odd call doesn't drag the ratio; results are bounded", () => {
+	const priceOf = () => api();
+	const odd: UsageEvent[] = [...billedEvents(3, 1), event([{ input: 1_000_000, output: 0, costUsd: 1000 }])];
+	close(billedRatios(odd, priceOf).get(OR) ?? null, 1);
+	close(billedRatios(billedEvents(3, 50), priceOf).get(OR) ?? null, 10);
+	close(billedRatios(billedEvents(3, 0.001), priceOf).get(OR) ?? null, 0.1);
+	assert.equal(billedRatios(billedEvents(3, 0), priceOf).get(OR), 0);
+});
+
+test("billedText: 'all' only when every call was billed", async () => {
+	const { billedText } = await import("../src/frontend/settings.ts");
+	const row = (share: number) => ({ model: OR, label: "", tokens: 1, resolved: api(PRICE, { billedRatio: 2 }), override: null, alias: null, billedShare: share });
+	assert.equal(billedText(row(0)), "");
+	assert.equal(billedText(row(1)), "all calls billed by provider");
+	assert.match(billedText(row(0.996)), /^99% of calls billed by provider; other calls estimated at ×2\.00/);
+});
+
+// ---- review fixes (Neon review, 05 Dec 2026) ----
+
+test("billedRatios: a user override is never fitted, so it isn't cancelled out", () => {
+	const ratios = billedRatios(billedEvents(3, 4), () => api(PRICE, { origin: "override" }));
+	assert.equal(ratios.size, 0);
+});
+
+test("conversationEvents: fewer messages than steps leaves them all estimated, even with one cost", () => {
+	// An older unbilled turn and a newer billed one with the same counts: the charge must not
+	// move to the older turn.
+	const r = conversationEvents("c1", [turn("old", [step(100, 10)]), turn("new", [step(100, 10)])], [msg(100, 10, 0.05)]);
+	assert.deepEqual(r.events.map((e) => e.calls[0]!.costUsd), [undefined, undefined]);
+});
+
+test("billedRatios: the call minimum is re-checked after dropping outliers", () => {
+	// Two $0 calls and one paid: median 0 keeps only the two $0 calls → too few, no ratio.
+	const mixed: UsageEvent[] = [...billedEvents(2, 0), ...billedEvents(1, 4)];
+	assert.equal(billedRatios(mixed, () => api()).size, 0);
+});
+
+test("footnoteParts: billed sentence only in cost views, 'all billed' when nothing is estimated, no caveat for hidden subscriptions", async () => {
+	const { footnoteParts } = await import("../src/frontend/components/notices.ts");
+	const q = (metric: ReportQuery["metric"]): ReportQuery => ({ range: "all", metric, groupBy: "model", sources: [], kind: "all", breakdown: "model" });
+	const build = (events: UsageEvent[], metric: ReportQuery["metric"], settings = DEFAULT_SETTINGS) =>
+		buildReport({ events, sessions: new Map(), query: q(metric), priceOf: (m) => (m === OR ? api() : m.startsWith("chatgpt:") ? { price: PRICE, basis: "api-equivalent", origin: "alias" } : api(null)), settings, sources: [], now: 10, revision: 1 });
+	const billedOnly = billedEvents(2, 1);
+	assert.equal(footnoteParts(build(billedOnly, "tokens")).some((t) => t.includes("billed")), false);
+	const all = footnoteParts(build(billedOnly, "cost")).join(" ");
+	assert.match(all, /All of the cost is what the provider billed/);
+	assert.doesNotMatch(all, /the rest is estimated/);
+	const mixed = footnoteParts(build([...billedOnly, event([{ input: 1_000_000 }])], "cost")).join(" ");
+	assert.match(mixed, /of the cost is what the provider billed .* the rest is estimated from prices\./);
+	const hidden = footnoteParts(build([...billedOnly, event([{ input: 10 }], "chatgpt:x")], "cost", { ...DEFAULT_SETTINGS, showApiEquivalent: false })).join(" ");
+	assert.doesNotMatch(hidden, /calls with no price/);
+});

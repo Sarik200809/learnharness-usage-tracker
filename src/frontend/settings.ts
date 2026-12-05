@@ -156,7 +156,9 @@ export function originText(row: PriceRow, online: OnlinePriceStatus, snapshotDat
 /** Billed-cost note for a price row, or "" when none of its calls were billed by the provider. */
 export function billedText(row: PriceRow): string {
 	if (row.billedShare <= 0) return "";
-	const pct = row.billedShare >= 0.995 ? "all" : row.billedShare < 0.01 ? "<1%" : `${Math.round(row.billedShare * 100)}%`;
+	// "all" only when every call was billed; otherwise never round up to 100%.
+	if (row.billedShare >= 1) return "all calls billed by provider";
+	const pct = row.billedShare < 0.01 ? "<1%" : `${Math.min(99, Math.round(row.billedShare * 100))}%`;
 	const ratio = row.resolved.billedRatio;
 	const scaled = ratio !== undefined && row.billedShare < 1 ? `; other calls estimated at ×${ratio < 10 ? ratio.toFixed(2) : ratio.toFixed(1)} this price` : "";
 	return `${pct} of calls billed by provider${scaled}`;
@@ -499,7 +501,14 @@ export function mountSettingsPage(
 							el("dd", { text: formatRate(price[key]) }),
 						]),
 					)
-				: el("div", { className: "ut-price-none", text: "Cost shows as — until it has a price." });
+				: el("div", {
+						className: "ut-price-none",
+						text: row.billedShare >= 1
+							? "No price needed: every call has the provider's billed cost."
+							: row.billedShare > 0
+								? "Billed calls show their real cost; the rest show — until it has a price."
+								: "Cost shows as — until it has a price.",
+					});
 
 			list.appendChild(
 				el(
@@ -513,7 +522,7 @@ export function mountSettingsPage(
 							{ className: "ut-price-id" },
 							el("div", { className: "ut-price-model", text: prettyModel(row.model), title: row.model }),
 							el("div", {
-								className: row.resolved.origin === "none" ? "ut-price-origin ut-status-warn" : "ut-price-origin",
+								className: row.resolved.origin === "none" && row.billedShare < 1 ? "ut-price-origin ut-status-warn" : "ut-price-origin",
 								text: [originText(row, p.online, p.snapshotDate), `${formatTokens(row.tokens)} tokens`, billedText(row)].filter(Boolean).join(" · "),
 							}),
 						),

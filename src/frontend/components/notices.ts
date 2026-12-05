@@ -117,22 +117,29 @@ function buildSourcesDialog(sources: readonly SourceStatus[]): HTMLElement {
 	return list;
 }
 
-export function renderFootnote(container: HTMLElement, report: Report): void {
-	clear(container);
+/** Footnote sentences (exported for tests). */
+export function footnoteParts(report: Report): string[] {
 	const parts: string[] = [
 		"Counts everything LearnHarness logs with token counts: conversation turns (including side-chat answers and compaction summaries), graph extraction runs, background jobs and other plugins' model calls.",
 	];
-	if (report.query.metric === "cost" || report.total.approxCost) {
+	const costShown = report.query.metric === "cost" || report.total.approxCost;
+	if (costShown) {
 		parts.push(
 			`${report.total.approxCost ? "Costs marked ≈ are API-equivalent estimates. " : ""}Prices come from your overrides, the LearnHarness model list, live OpenRouter prices or a bundled snapshot; tiered long-context rates and 1-hour cache-write premiums are not modeled.`,
 		);
 	}
-	if (report.total.billedUsd !== null) {
+	const { billedUsd, costUsd, unpricedEvents } = report.total;
+	if (costShown && billedUsd !== null) {
+		const allBilled = costUsd !== null && costUsd - billedUsd <= 1e-9;
+		// With API-equivalent off, "unpriced" is mostly subscriptions hidden by choice (hero says so).
+		const missing = unpricedEvents > 0 && report.settings.showApiEquivalent ? ", and calls with no price aren't included" : "";
 		parts.push(
-			`${formatUsd(report.total.billedUsd)} of this is what the provider billed (OpenRouter reports the real charge per call); the rest is estimated from prices.`,
+			allBilled
+				? `All of the cost is what the provider billed (OpenRouter reports the real charge per call)${missing}.`
+				: `${formatUsd(billedUsd)} of the cost is what the provider billed (OpenRouter reports the real charge per call); the rest is estimated from prices${missing}.`,
 		);
 	}
-	if (report.total.adjustedEvents > 0) {
+	if (costShown && report.total.adjustedEvents > 0) {
 		parts.push(
 			`${formatInt(report.total.adjustedEvents)} ${report.total.adjustedEvents === 1 ? "record without a billed cost was" : "records without a billed cost were"} estimated at the rate the provider billed for the same model.`,
 		);
@@ -143,5 +150,10 @@ export function renderFootnote(container: HTMLElement, report: Report): void {
 		);
 	}
 
-	container.appendChild(el("p", { className: "ut-footnote", text: parts.join(" ") }));
+	return parts;
+}
+
+export function renderFootnote(container: HTMLElement, report: Report): void {
+	clear(container);
+	container.appendChild(el("p", { className: "ut-footnote", text: footnoteParts(report).join(" ") }));
 }
