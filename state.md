@@ -2,6 +2,10 @@
 Updated: 05 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
 
 ## Now
+- **05 Dec 2026, v0.2.0:** OpenRouter billed cost (PR #1, merged). LearnHarness 0.8.0 added a
+  community catalog (Settings → Community plugins → Browse) that already lists Usage 0.1.0.
+  README now leads with installing from the catalog; `npm run release` publishes a release
+  and prints the catalog entry. Catalog updates need the maintainer to list each release.
 - **05 Dec 2026, branch `openrouter-billed-cost`:** OpenRouter calls use the provider-billed
   cost saved on chat messages, a per-model billed ratio scales the rest, and `openrouter:*`
   models take the live price before the app catalog. Section below. `npm run check` passes
@@ -218,6 +222,18 @@ Fixed:
 - Spec synced with the code (messages, events, files, settings page, open questions closed).
 Follow-ups done the same day: author set to "Sarik"; token labels past 1000T grouped
 ("1,250T"); README URL filled in and dist/README links made absolute (see Release).
+
+## Community catalog (05 Dec 2026, Opus)
+- Feed: `https://learnharness.ai/community-plugins.json`, kept in the (private) LearnHarness
+  website repo. Each release is pinned by version, tag, asset name and SHA-256; the app
+  shows **Update** only after a new entry is listed, so every release needs the maintainer
+  to add it (send `release/catalog-entry-<version>.json`).
+- App rules (LearnHarness 0.8.0 `plugin-host.ts` `catalogAction`): Install only when no
+  `usage-tracker/` folder exists; Update only for a disabled, unchanged catalog install from
+  the same repository, then restart before enabling. Hand installs (zip, git clone, this dev
+  checkout) get neither, hence the README's switch-over steps.
+- 0.2.0 ZIP checked with the app's own `readCommunityPluginZip` + `parsePluginManifest` +
+  `parseCommunityFeed` (one-off script, not in the repo).
 
 ## Release (04 Dec 2026, Opus)
 - GitHub: https://github.com/Sarik200809/learnharness-usage-tracker, **public** since 04 Dec 2026

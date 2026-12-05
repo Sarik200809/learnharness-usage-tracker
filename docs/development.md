@@ -233,10 +233,33 @@ README screenshots are taken from the `showcase` fixture and saved in `docs/scre
 
 ## Releasing
 
-1. Bump `version` in `manifest.json` and `package.json`.
-2. `npm run check`, then commit the rebuilt `dist/` (it is committed so a plain clone installs
-   without a build).
-3. `npm run package` and attach `release/usage-tracker-<version>.zip` to a GitHub release.
+Users install and update through LearnHarness's **community catalog** (0.8.0+:
+Settings → Community plugins → Browse). The catalog feed, `https://learnharness.ai/community-plugins.json`,
+is kept by the LearnHarness website maintainer. It pins every release by version, tag, ZIP
+name and SHA-256, and the app offers **Update** only after a new entry is listed. So a
+release is two steps: publish it on GitHub, then ask for the catalog entry.
+
+1. Bump `version` in `manifest.json`, `package.json` and `package-lock.json`, and add a
+   `## <version>` section to `CHANGELOG.md` (it becomes the release notes). Keep
+   `minAppVersion` unless the plugin needs a newer app: the catalog entry must match it.
+2. `npm run check`, commit (including the rebuilt `dist/`, which is committed so a plain clone
+   installs without a build) and merge to `main`.
+3. On an up-to-date, clean `main`: `npm run release -- --dry-run`, then `npm run release`.
+   It re-runs the check, builds the ZIP (`usage-tracker/dist/…` layout, fixed timestamps so
+   the same build gives the same bytes), tags `v<version>`, creates the GitHub release with
+   the ZIP, checks GitHub's digest against the local SHA-256, and prints the catalog entry
+   (also saved to `release/catalog-entry-<version>.json`).
+4. Send that entry to the catalog maintainer (LearnHarness issue or Discord) so the new
+   version is listed.
+
+Never replace or re-upload a published ZIP: its checksum is pinned in the catalog, and a
+changed file makes installs fail. Fix a bad release with a new version instead.
+
+Catalog rules that matter here (LearnHarness `docs/plugin-authoring.md`,
+`src/core/community-catalog.ts`): the tag is `<version>` or `v<version>`; the asset is a
+plain ZIP up to 16 MiB with files at the root or under `usage-tracker/dist/`; the manifest's
+`id`, `version`, `apiVersion` and `minAppVersion` must equal the entry's; the README is read
+from the tag's commit, so screenshot links must be repository-relative PNG/JPEG files.
 
 The build turns relative links in `dist/README.md` into absolute GitHub links (from
 `repository` in `package.json`), so the README inside the zip still shows its screenshots.
