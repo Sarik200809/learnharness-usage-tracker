@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.1 (29 Dec 2026)
+
+- New README, shown in **Settings → Community plugins → Browse**: screenshots and features come
+  first, with shorter install steps. Installing by hand is now in `docs/install.md`.
+- No changes to the plugin itself.
+
 ## 0.2.0 (05 Dec 2026)
 
 - **OpenRouter costs match your bill.** OpenRouter serves one model through many providers

@@ -1,62 +1,55 @@
 # Usage — LearnHarness plugin
 
-A dashboard of LearnHarness's **own** model usage: processed tokens, sessions and
-API-equivalent cost by day, provider, model and session. Inspired by T3 Code's Usage page,
-styled with LearnHarness's theme tokens.
+**See where your tokens go.** A dashboard of the models LearnHarness uses for you: tokens,
+sessions and what it would all cost, by day, provider, model and session.
 
-![Usage page with sample data](docs/screenshots/usage-tokens-dark.png)
+![Usage dashboard: total tokens, daily chart, token types and model breakdown](docs/screenshots/usage-tokens-dark.png)
 
-<sub>Screenshot uses made-up sample data (`showcase` fixture in `dev/fixtures.ts`).</sub>
+| Switch to cost | Hover any day for the numbers |
+|---|---|
+| ![Cost view](docs/screenshots/usage-cost-dark.png) | ![Chart tooltip with each provider's tokens for one day](docs/screenshots/usage-hover-dark.png) |
+| **Follows your theme, light or dark** | **See and override model prices** |
+| ![Light theme](docs/screenshots/usage-tokens-light.png) | ![Model prices](docs/screenshots/settings-prices-dark.png) |
+| **Choose what opens first** | **Fits narrow windows** |
+| ![Settings](docs/screenshots/settings-dark.png) | ![Narrow window](docs/screenshots/usage-narrow-dark.png) |
 
-- **Read-only.** It reads saved sessions, graph-extraction runs, background jobs and other
-  plugins' `usage.jsonl`. It never changes LearnHarness data and **never calls a model**,
-  so it costs nothing to run.
-- **Live.** The page refreshes after each turn while it is open.
-- **One network request.** With **Live prices** on (default), the backend downloads
-  OpenRouter's public price list (`openrouter.ai/api/v1/models`) about once a day. No key,
-  and nothing about you or your usage is sent. Turn it off in Settings to stay fully offline.
+<sub>All screenshots use made-up sample data.</sub>
+
+## What you can do
+
+- **Track tokens or cost over time:** past 24 hours, 7, 30 or 90 days, or all time.
+- **Compare providers and models.** Group the chart by provider, model or source, and click a
+  name in the legend to hide or show it.
+- **Find what used the most.** Break usage down by model, day or session, and click a session
+  to open it.
+- **See how much caching helps:** cached and uncached input, output, hit rate and estimated
+  savings.
+- **Filter** by teaching or practice, or by source: conversations, graph extraction,
+  background jobs and other plugins.
+- **Put a price on subscriptions.** ChatGPT, Claude Code and Copilot usage gets an estimate of
+  what it would cost on the paid API, marked `≈`. OpenRouter calls use the charge OpenRouter
+  reported, when LearnHarness saved one.
+- **Watch it live.** The page refreshes after each turn while it's open.
+
+## Private and free to run
+
+- **Read-only.** It never changes your LearnHarness data.
+- **Never calls a model**, so it costs nothing to run.
+- **One network request.** With **Live prices** on (default), it downloads OpenRouter's public
+  price list about once a day. No key, and nothing about you or your usage is sent. Turn it off
+  in Settings to stay fully offline.
 
 ## Install
 
-### From the community catalog (recommended)
+1. In LearnHarness (0.8.0 or newer), open **Settings → Community plugins → Browse**.
+2. Find **Usage** (by Sarik) and click **Install**.
+3. Turn **Usage** on, then open it from the sidebar.
 
-Needs LearnHarness **0.8.0** or newer.
+**Updating:** in LearnHarness 0.9.0 or newer, click **Update now** or turn on **Automatic
+updates** for Usage, then restart LearnHarness. Your settings and price overrides are kept.
 
-1. Open **Settings → Community plugins** and turn community plugins on if you haven't.
-2. Click **Browse**, find **Usage** (by Sarik) and click **Install**. LearnHarness downloads
-   this repository's release ZIP and checks it against the catalog's checksum.
-3. Plugins install switched off: enable **Usage**, then open it from the sidebar.
-
-**Updating:** when a new version is in the catalog, Browse shows **Update** on Usage.
-Disable Usage, click **Update**, restart LearnHarness, then enable it again. Your settings
-and price overrides (`usage-tracker/data/`) are kept. A new version reaches the catalog once
-its maintainer lists the release, so it can show up there a little after it appears on
-GitHub.
-
-**Already installed by hand?** The catalog only installs over an empty spot and only
-updates copies it installed itself. To switch: close LearnHarness, move
-`<plugins directory>/usage-tracker/data/` somewhere safe, delete the `usage-tracker` folder,
-start LearnHarness and install from Browse, then put `data/` back (with Usage disabled) and
-restart before enabling it.
-
-### By hand
-
-1. Download `usage-tracker-<version>.zip` from the latest
-   [release](../../releases/latest).
-2. In LearnHarness, open **Settings → Community plugins** and copy the plugins directory path.
-3. Extract the zip into that directory. You should end up with
-   `<plugins directory>/usage-tracker/dist/manifest.json`.
-4. Click **Refresh**, enable **Usage**, and open it from the sidebar.
-
-No Node or npm needed. Or clone it straight into the plugins directory (the built `dist/` is
-committed, so there's no build step):
-
-```sh
-git clone https://github.com/Sarik200809/learnharness-usage-tracker.git "<plugins directory>/usage-tracker"
-```
-
-To update a copy installed by hand, replace the `usage-tracker/dist/` folder (or
-`git pull`), then restart LearnHarness. Keep `usage-tracker/data/`.
+Installing from a ZIP or git, or switching a hand-installed copy to the catalog:
+[`docs/install.md`](docs/install.md).
 
 ## What is counted
 
@@ -89,15 +82,9 @@ Models with no price show `—`, never `$0`. Limits: no long-context/tiered pric
 Turn **Show API-equivalent cost** off in Settings to follow LearnHarness's own rule
 (subscriptions have no dollar cost).
 
-## Screenshots
+## Credits
 
-All screenshots use made-up sample data.
-
-| | |
-|---|---|
-| ![Cost view](docs/screenshots/usage-cost-dark.png) | ![Chart tooltip](docs/screenshots/usage-hover-dark.png) |
-| ![Light theme](docs/screenshots/usage-tokens-light.png) | ![Model prices](docs/screenshots/settings-prices-dark.png) |
-| ![Settings](docs/screenshots/settings-dark.png) | ![Narrow window (top of the page)](docs/screenshots/usage-narrow-dark.png) |
+Inspired by T3 Code's Usage page.
 
 ## Develop
 

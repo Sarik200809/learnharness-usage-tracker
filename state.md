@@ -1,7 +1,15 @@
 # State
-Updated: 05 Dec 2026, by Claude Opus 5.5 in Claude Code (T3 Code)
+Updated: 29 Dec 2026, by Claude Opus 5.6 in Claude Code
 
 ## Now
+- **29 Dec 2026, v0.2.1, README for the catalog:** Browse shows the
+  README, so screenshots and features now come first; manual install steps moved to
+  `docs/install.md`. Browse reads the README pinned to a release's commit, so this shows there
+  only once 0.2.1 is listed. `npm run check` passes.
+- **29 Dec 2026, catalog:** 0.2.0 is listed; issue #1136 closed. The repo now has the
+  `learnharness-plugin` topic. LearnHarness can list new releases of bound plugins hourly without
+  an issue; whether Usage is bound is unknown, so check after the next release. The release
+  steps in `docs/development.md` still describe the older ask-the-maintainer flow.
 - **05 Dec 2026, v0.2.0:** OpenRouter billed cost (PR #1, merged). LearnHarness 0.8.0 added a
   community catalog (Settings → Community plugins → Browse) that already lists Usage 0.1.0.
   README now leads with installing from the catalog; `npm run release` publishes a release
